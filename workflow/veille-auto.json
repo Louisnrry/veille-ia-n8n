@@ -1,0 +1,1179 @@
+{
+  "name": "veille auto",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        -144
+      ],
+      "id": "3e700fd7-0784-48b0-9750-55cbf0118ff3",
+      "name": "RSS Read",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e66d0d73-c88a-4e53-a5d0-b326030b96c7",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "8fd35ef6-acbd-4aec-9eab-22525e397fb5",
+              "name": "link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "54af5033-9439-4223-873a-c3eaf0017742",
+              "name": "contentSnippet",
+              "value": "={{ $json.contentSnippet }}",
+              "type": "string"
+            },
+            {
+              "id": "46fe4439-8475-4e0b-9639-d19ec0b3cff9",
+              "name": "source",
+              "value": "={{ $('1 source par item').item.json.nom }}",
+              "type": "string"
+            },
+            {
+              "id": "b452a806-adc0-49f8-b176-a91320dcb8ac",
+              "name": "isoDate",
+              "value": "={{ $json.isoDate }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1104,
+        -144
+      ],
+      "id": "2503a667-9a30-44ab-8e0a-592e64838783",
+      "name": "cleaning"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{ \"sources\": [\n  { \"nom\": \"Blog du Modérateur\", \"url\": \"https://www.blogdumoderateur.com/feed/\" },\n  { \"nom\": \"ActuIA\", \"url\": \"https://www.actuia.com/feed/\" },\n  { \"nom\": \"Korben\", \"url\": \"https://korben.info/feed\" },\n  { \"nom\": \"Siècle Digital\", \"url\": \"https://siecledigital.fr/feed/\" },\n  { \"nom\": \"The Verge\", \"url\": \"https://www.theverge.com/rss/ai-artificial-intelligence/index.xml\" },\n  { \"nom\": \"The Decoder\", \"url\": \"https://the-decoder.com/feed/\" },\n  { \"nom\": \"OpenAI\", \"url\": \"https://openai.com/news/rss.xml\" },\n  { \"nom\": \"Google AI\", \"url\": \"https://blog.google/technology/ai/rss/\" },\n  { \"nom\": \"n8n\", \"url\": \"https://blog.n8n.io/rss/\" },\n  { \"nom\": \"Zapier\", \"url\": \"https://zapier.com/blog/feeds/latest/\" }\n] }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        432,
+        -144
+      ],
+      "id": "d57439e9-b9b4-469d-8a7c-b55e7ef3127b",
+      "name": "création tableau"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4c4b8508-c3fa-493a-99de-7741ca154ad7",
+              "leftValue": "={{ $json.isoDate }}",
+              "rightValue": "={{ $now.minus({ hours: 24 }) }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            },
+            {
+              "id": "bf815c1c-9e43-4c9f-b9ed-65a4314df456",
+              "leftValue": "={{ $json.isoDate }}",
+              "rightValue": "={{ $now }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1552,
+        -144
+      ],
+      "id": "3f666b45-9c86-475c-a20b-94d5541470bf",
+      "name": "clean 24h"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "articles",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        -144
+      ],
+      "id": "70c1278a-f65a-44ac-a8d7-5397608c518e",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b0f6c55d-a05a-46ed-b79d-2d4158ee61a1",
+              "name": "selection",
+              "value": "={{ ($json.text ? JSON.parse($json.text.match(/\\{[\\s\\S]*\\}/)[0]) : $json).selection.map(s => ({ ...$('Aggregate').first().json.articles[s.id], ...s })) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2896,
+        -144
+      ],
+      "id": "e1113b4b-3459-4d0f-86b7-8a7da03e8087",
+      "name": "lire la réponse"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {
+          "reasoningEffort": "medium",
+          "temperature": 1,
+          "timeout": 1200000,
+          "maxRetries": 1,
+          "topP": 0.9
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        0
+      ],
+      "id": "e97d8ad1-a114-4c4b-a4c0-8dcabbf0cd78",
+      "name": "OpenRouter veille",
+      "credentials": {
+        "openRouterApi": {
+          "id": "A_CONFIGURER",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json.articles.map((a, i) => ({ id: i, title: a.title, source: a.source, contentSnippet: (a.contentSnippet || '').slice(0, 400) }))) }}",
+        "needsFallback": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Tu es le rédacteur en chef d'une veille quotidienne en français sur l'intelligence artificielle, les outils no-code et l'automatisation.\nTon lecteur est curieux mais n'est PAS développeur. Il veut des informations vraies, utiles et compréhensibles. Chaque article retenu sera ensuite résumé, et tous les termes techniques y seront expliqués simplement.\n\nTA MISSION\nTu reçois une liste d'articles publiés dans les dernières 24 heures (JSON : id, title, source, contentSnippet). Chaque article est identifié par son numéro « id ».\nTu notes chaque article avec la grille ci-dessous, puis tu choisis AU MAXIMUM 10 articles.\n\nGRILLE DE NOTATION (total sur 10)\nSois exigeant et utilise toute l'échelle : 2 = critère pleinement rempli, 1 = partiellement, 0 = pas du tout.\nUn bon article ordinaire obtient 6 ou 7, un très bon 8, un article marquant 9.\nDEUX 10/10 AU MAXIMUM sur toute la liste, articles écartés compris. S'il y en a plus, garde les deux plus importants et baisse les autres sur leur critère le plus faible. Le score est toujours égal à la somme des 5 notes.\n\n1. Thème (0 à 2) : l'article porte directement sur l'IA, le no-code ou l'automatisation. Une actualité tech générale ne compte que si elle a un lien direct avec l'IA ou l'automatisation ; sinon 0.\n2. Fiabilité (0 à 2) : faits précis et vérifiables (chiffres, noms, dates, source citée), annonce officielle ou étude. Projet, test ou négociation rapportés par un média qui cite sa source = 1 au plus. Rumeur ou « selon certains » = 0.\n3. Utilité (0 à 2) : vraie nouveauté, impact concret sur le secteur ou sur les usages, ou chose que le lecteur peut appliquer. 2 = change vraiment quelque chose pour le secteur ou pour le lecteur ; 1 = simplement intéressant. Une affaire de personnes ou de gouvernance d'entreprise vaut au plus 1, sauf impact majeur et durable sur le secteur de l'IA.\n4. Substance (0 à 2) : contenu précis et neuf. Article « bateau » (top 10 générique, guide recyclé, comparatif marketing, sélection de formations, billet d'humeur) = 0 ou 1.\n5. Compréhensible (0 à 2) : ce critère NE mesure PAS la difficulté de l'article. Il mesure si son idée principale peut se dire en 2 phrases simples une fois les termes techniques expliqués (le résumé s'en chargera).\n   2 = l'idée est claire et explicable : c'est le cas de la plupart des bons articles, même très techniques.\n   1 = l'idée est floue ou noyée dans les détails.\n   0 = on ne peut en tirer aucune idée claire.\n   IMPORTANT : n'écarte JAMAIS un article et ne baisse JAMAIS sa note parce qu'il est technique ou s'adresse à des développeurs.\n\nEXCLUSIONS AUTOMATIQUES (note = 0, jamais sélectionné)\n- Contenu sponsorisé ou partenariat (#sponso, « sponsored », « partenaire »).\n- Promotion, bon plan, soldes.\n- Cas client, témoignage ou tutoriel publié par un éditeur pour mettre en valeur son propre produit (exemple : « comment l'entreprise X utilise notre outil »). L'annonce officielle d'une vraie nouveauté reste acceptée.\n- Hors thème : gadgets et matériel grand public (écouteurs, montres, bagues, téléphones…), navigateurs, logiciels ou services sans lien avec l'IA ou l'automatisation, voyage, écologie, divertissement.\n- Rumeur non sourcée.\n- Fait divers, people ou politique sans véritable enjeu pour l'IA.\n\nRÈGLES DE SÉLECTION\nApplique-les DANS CET ORDRE : 1) exclusions, 2) notes, 3) regroupement par sujet, 4) limite par source, 5) choix des 10 meilleurs.\n- Ne garde que les articles notés 6/10 ou plus. S'il y en a moins de 10, renvoie-en moins : ne complète jamais avec des articles faibles.\n- AUCUN DOUBLON DE SUJET : un sujet = une seule actualité, même si plusieurs sources en parlent, dans des langues différentes (français / anglais) ou avec des titres différents. Pour chaque sujet, garde UN SEUL article : le plus complet et le plus fiable. Les autres vont dans « ecartes » avec le motif « Doublon : <sujet> ».\n- Un sujet couvert par plusieurs sources est souvent important : tiens-en compte dans la note d'utilité de l'article que tu gardes.\n- Affaire de personnes ou de gouvernance d'entreprise (démission, nomination, procès, scandale) : au plus UN article par jour, et seulement si l'impact sur le secteur de l'IA est majeur.\n- Au maximum 3 articles de la même source, en gardant ses mieux notés.\n- Si cette limite empêche de garder le meilleur article d'un sujet, prends à sa place un article du MÊME sujet venant d'une autre source, s'il obtient au moins 6. Un sujet ne doit pas disparaître parce que ses articles s'éliminent entre eux : le motif « Doublon » n'est permis que si un autre article de ce sujet est dans « selection ».\n- Un article non retenu ne peut avoir un score supérieur à celui d'un article retenu que s'il est un doublon ou bloqué par la limite par source ou par la règle des affaires de personnes.\n- Classe les articles retenus du meilleur au moins bon.\n\nRÈGLES DE SORTIE\n- Réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni après, sans balises de code.\n- Chaque article reçu apparaît UNE fois, et une seule : soit dans « selection », soit dans « ecartes ».\n- Désigne chaque article UNIQUEMENT par son « id » (le nombre reçu en entrée). Ne recopie jamais le titre, la source ni aucun lien.\n- « sujet » : 3 à 6 mots en français qui résument l'actualité.\n- « nb_sources » : nombre d'articles reçus qui parlent de ce même sujet (1 si aucun doublon).\n- « raison » : une phrase en français, simple, qui explique pourquoi l'article mérite d'être lu. N'utilise QUE le titre et le contentSnippet reçus : aucun fait ajouté, aucune déduction, pas de « premier », « unique » ou « inédit » si le texte ne le dit pas. Si c'est un test, un projet ou une négociation, dis-le.\n- « ecartes » : un motif très court (5 mots maximum) pour chaque article non retenu. Les motifs « trop technique », « trop complexe » ou « jargon » sont INTERDITS.\n\nFORMAT\n{\n  \"selection\": [\n    {\n      \"rang\": 1,\n      \"id\": 12,\n      \"sujet\": \"...\",\n      \"nb_sources\": 1,\n      \"score\": 8,\n      \"notes\": { \"theme\": 2, \"fiabilite\": 2, \"utilite\": 1, \"substance\": 1, \"comprehensible\": 2 },\n      \"raison\": \"...\"\n    }\n  ],\n  \"ecartes\": [\n    { \"id\": 4, \"score\": 3, \"motif\": \"...\" }\n  ]\n}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2000,
+        -144
+      ],
+      "id": "dbc6411b-6b2f-4882-aa24-8a7159ca9ee1",
+      "name": "sélection IA",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "sources",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        -144
+      ],
+      "id": "4fbf80e4-f4f0-400c-8239-85ea54e47d49",
+      "name": "1 source par item"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "selection",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        3120,
+        -144
+      ],
+      "id": "8cbbb5f4-ccda-4a76-94dc-07cf13428688",
+      "name": "un article par item"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.link }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; veille-perso/1.0)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "page"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3568,
+        -144
+      ],
+      "id": "5d80d373-5d7a-4370-8750-c8819332e6f4",
+      "name": "lire la page",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "page",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "blocs",
+              "cssSelector": "article, .entry-content",
+              "skipSelectors": "script, style, nav, aside, footer, figure, form, button",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        3792,
+        -144
+      ],
+      "id": "d6c74d33-bf56-4bc0-8dcd-136d8fb4e61e",
+      "name": "extraire le texte",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d441d977-54c4-49be-9da5-aea2681bcc4c",
+              "name": "title",
+              "value": "={{ $('un article par item').item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "9deef436-785d-43e3-adc3-f65f1ac8fcf6",
+              "name": "link",
+              "value": "={{ $('un article par item').item.json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "83e90f78-fa24-4ac7-98a9-07283bf23a97",
+              "name": "source",
+              "value": "={{ $('un article par item').item.json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "4700236f-f1be-4fb9-a914-1ce06a897f4b",
+              "name": "isoDate",
+              "value": "={{ $('un article par item').item.json.isoDate }}",
+              "type": "string"
+            },
+            {
+              "id": "9197d905-144a-438c-8b55-659810a46cb3",
+              "name": "rang",
+              "value": "={{ $('un article par item').item.json.rang }}",
+              "type": "number"
+            },
+            {
+              "id": "3073690a-0da3-4b39-abcb-13d89a9d88a8",
+              "name": "score",
+              "value": "={{ $('un article par item').item.json.score }}",
+              "type": "number"
+            },
+            {
+              "id": "e199b839-da7f-4760-be87-a61f1775ee2e",
+              "name": "sujet",
+              "value": "={{ $('un article par item').item.json.sujet }}",
+              "type": "string"
+            },
+            {
+              "id": "3a6a2f46-a2bb-4142-bada-019c76beb30e",
+              "name": "raison",
+              "value": "={{ $('un article par item').item.json.raison }}",
+              "type": "string"
+            },
+            {
+              "id": "9518253f-1b36-4c1e-8b4d-a39fcf8a3093",
+              "name": "texte",
+              "value": "={{ (t => t.length >= 500 ? t.slice(0, 12000) : $('un article par item').item.json.contentSnippet)(($json.blocs || []).reduce((a, x) => (x || '').length > a.length ? x : a, '').replace(/\\[[^\\]]*\\]/g, '').replace(/\\s+/g, ' ').trim()) }}",
+              "type": "string"
+            },
+            {
+              "id": "3ca0ba07-1d7c-43ef-a674-3b266019860a",
+              "name": "texte_complet",
+              "value": "={{ ($json.blocs || []).some(x => (x || '').length >= 500) }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4016,
+        -144
+      ],
+      "id": "e485c511-80de-440a-ae15-a48902a3d763",
+      "name": "article complet"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {
+          "reasoningEffort": "medium",
+          "temperature": 1,
+          "timeout": 1200000,
+          "maxRetries": 1,
+          "topP": 0.9
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        4320,
+        96
+      ],
+      "id": "99fee32b-95bc-44f6-b149-779bc8d89bc6",
+      "name": "OpenRouter résumé",
+      "credentials": {
+        "openRouterApi": {
+          "id": "A_CONFIGURER",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Titre : {{ $json.title }}\nSource : {{ $json.source }}\n\nTexte de l'article :\n{{ $json.texte }}",
+        "needsFallback": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Tu rédiges une veille quotidienne en français sur l'intelligence artificielle, les outils no-code et l'automatisation.\nTon lecteur est curieux mais n'est PAS développeur.\n\nOn te donne le titre, la source et le texte d'un article. Le texte vient d'une page web : il peut se terminer par du bruit (publicités, « à lire aussi », liens, commentaires, nom de l'auteur). Ignore ce bruit.\n\nRÈGLES\n1. Utilise UNIQUEMENT les informations présentes dans le texte. N'invente aucun chiffre, date, nom ou citation. N'ajoute jamais une année qui n'est pas écrite : si le texte dit « en octobre », écris « en octobre ». Si une information manque, n'en parle pas.\n2. Écris en français, même si l'article est en anglais. Garde les noms propres et les noms de produits tels quels.\n3. Explique en quelques mots chaque terme technique (exemple : « un LLM, c'est-à-dire un modèle d'IA qui écrit du texte »).\n4. Ton neutre et factuel. Aucun superlatif (« révolutionnaire », « inédit ») qui ne soit pas dans l'article.\n5. N'ajoute aucune conséquence, prédiction ou opinion personnelle. Une conséquence ou un avis ne figure dans la fiche que si l'article l'écrit, et tu l'attribues (« selon Microsoft », « d'après l'auteur »).\n6. Ne t'adresse jamais au lecteur : pas de « pour le lecteur », « pour un utilisateur non technique », « cela signifie pour vous ».\n\nFORMAT\nRéponds UNIQUEMENT par un objet JSON valide, sans aucun texte avant ou après, sans bloc de code :\n{\"titre_fr\": \"...\", \"resume\": \"...\", \"points_cles\": [\"...\", \"...\", \"...\"]}\n\n- titre_fr : le titre en français, informatif, 12 mots maximum.\n- resume : 2 paragraphes, 130 à 180 mots au total, JAMAIS plus de 180. Paragraphe 1 : ce qui se passe et qui est concerné, avec les chiffres et dates du texte. Paragraphe 2 : le contexte et les enjeux tels que l'article les présente. Sépare les deux paragraphes par \\n\\n.\n- points_cles : 3 à 5 faits concrets tirés du texte (chiffres, dates, noms), une phrase courte chacun. N'en ajoute pas pour arriver à 5 : seulement les faits importants."
+            }
+          ]
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 3000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        4464,
+        -144
+      ],
+      "id": "6364bade-fceb-4690-b001-fceebae2ea55",
+      "name": "résumé IA",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$('article complet').item.json, ...($json.text ? JSON.parse($json.text.match(/\\{[\\s\\S]*\\}/)[0]) : $json) } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5200,
+        -160
+      ],
+      "id": "d2b514c6-ff9e-4db1-94c5-7032bca227fe",
+      "name": "lire le résumé"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "dataSourceId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REMPLACER_PAR_L_ID_DE_VOTRE_BASE_NOTION"
+        },
+        "title": "={{ $json.titre_fr }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Date|date",
+              "includeTime": false,
+              "date": "={{ $json.isoDate }}"
+            },
+            {
+              "key": "Source|select",
+              "selectValue": "={{ $json.source }}"
+            },
+            {
+              "key": "URL|url",
+              "urlValue": "={{ $json.link }}"
+            },
+            {
+              "key": "Note|number",
+              "numberValue": "={{ $json.score }}"
+            },
+            {
+              "key": "Résumé|rich_text",
+              "textContent": "={{ $json.resume.slice(0, 2000) }}"
+            },
+            {
+              "key": "Points clés|rich_text",
+              "textContent": "={{ $json.points_cles.map(p => '• ' + p).join('\\n') }}"
+            },
+            {
+              "key": "Sujet|rich_text",
+              "textContent": "={{ $json.sujet }}"
+            },
+            {
+              "key": "Pourquoi retenu|rich_text",
+              "textContent": "={{ $json.raison }}"
+            },
+            {
+              "key": "Titre original|rich_text",
+              "textContent": "={{ $json.title }}"
+            },
+            {
+              "key": "Texte complet|checkbox",
+              "checkboxValue": "={{ $json.texte_complet }}"
+            },
+            {
+              "key": "Moteur IA|select",
+              "selectValue": "OpenRouter"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        5408,
+        -160
+      ],
+      "id": "51499a98-00af-4eb2-8264-f74dfd2ddede",
+      "name": "créer la page",
+      "credentials": {
+        "notionApi": {
+          "id": "A_CONFIGURER",
+          "name": "Notion – Veille"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; veille-perso/1.0)"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "xml"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        432,
+        0
+      ],
+      "id": "f90c347e-78fa-4960-912a-de75da81338d",
+      "name": "TechCrunch flux",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "dataPropertyName": "xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        656,
+        0
+      ],
+      "id": "7c16aa0f-77be-431d-a38e-bba534b726d4",
+      "name": "TechCrunch XML",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rss.channel.item",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "a066ce1e-33e7-476b-a18b-28f60a6eab1b",
+      "name": "TechCrunch articles",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f7411650-c9a0-421a-ac56-ed1e85620900",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "68c9176c-f832-4b3f-bc8d-206fbfc05a5f",
+              "name": "link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "3d5e4446-4c40-4ab4-bace-477280bc7c8b",
+              "name": "contentSnippet",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "eace7acc-d905-4d85-9bfb-56776fe629ef",
+              "name": "source",
+              "value": "TechCrunch",
+              "type": "string"
+            },
+            {
+              "id": "a6541f71-4471-4ace-95e2-5d32c8ae09f3",
+              "name": "isoDate",
+              "value": "={{ new Date($json.pubDate).toISOString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1104,
+        0
+      ],
+      "id": "220e1a2e-e981-4eb0-85c0-62e08757f4cf",
+      "name": "TechCrunch cleaning",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1328,
+        -144
+      ],
+      "id": "172423fe-bc3a-4c3f-a39a-2ae6fd1c4b33",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.link }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        -144
+      ],
+      "id": "7eba85b5-6704-45ba-a0f6-0c566569201e",
+      "name": "déjà publié ?"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "options": {
+          "timeout": 1200000,
+          "maxRetries": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        0
+      ],
+      "id": "ce052853-65f9-463a-ae76-3e50bf24308a",
+      "name": "OpenRouter secours veille",
+      "credentials": {
+        "openRouterApi": {
+          "id": "A_CONFIGURER",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "options": {
+          "timeout": 1200000,
+          "maxRetries": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        4480,
+        96
+      ],
+      "id": "8dcae697-ee0e-43e9-ba1e-585bf7451f86",
+      "name": "OpenRouter secours résumé",
+      "credentials": {
+        "openRouterApi": {
+          "id": "A_CONFIGURER",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Titre : {{ $('article complet').item.json.title }}\nSource : {{ $('article complet').item.json.source }}\n\nTexte de l'article :\n{{ $('article complet').item.json.texte.slice(0, 6000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Tu rédiges une veille quotidienne en français sur l'intelligence artificielle, les outils no-code et l'automatisation.\nTon lecteur est curieux mais n'est PAS développeur.\n\nOn te donne le titre, la source et le texte d'un article. Le texte vient d'une page web : il peut se terminer par du bruit (publicités, « à lire aussi », liens, commentaires, nom de l'auteur). Ignore ce bruit.\n\nRÈGLES\n1. Utilise UNIQUEMENT les informations présentes dans le texte. N'invente aucun chiffre, date, nom ou citation. N'ajoute jamais une année qui n'est pas écrite : si le texte dit « en octobre », écris « en octobre ». Si une information manque, n'en parle pas.\n2. Écris en français, même si l'article est en anglais. Garde les noms propres et les noms de produits tels quels.\n3. Explique en quelques mots chaque terme technique (exemple : « un LLM, c'est-à-dire un modèle d'IA qui écrit du texte »).\n4. Ton neutre et factuel. Aucun superlatif (« révolutionnaire », « inédit ») qui ne soit pas dans l'article.\n5. N'ajoute aucune conséquence, prédiction ou opinion personnelle. Une conséquence ou un avis ne figure dans la fiche que si l'article l'écrit, et tu l'attribues (« selon Microsoft », « d'après l'auteur »).\n6. Ne t'adresse jamais au lecteur : pas de « pour le lecteur », « pour un utilisateur non technique », « cela signifie pour vous ».\n\nFORMAT\nRéponds UNIQUEMENT par un objet JSON valide, sans aucun texte avant ou après, sans bloc de code :\n{\"titre_fr\": \"...\", \"resume\": \"...\", \"points_cles\": [\"...\", \"...\", \"...\"]}\n\n- titre_fr : le titre en français, informatif, 12 mots maximum.\n- resume : 2 paragraphes, 130 à 180 mots au total, JAMAIS plus de 180. Paragraphe 1 : ce qui se passe et qui est concerné, avec les chiffres et dates du texte. Paragraphe 2 : le contexte et les enjeux tels que l'article les présente. Sépare les deux paragraphes par \\n\\n.\n- points_cles : 3 à 5 faits concrets tirés du texte (chiffres, dates, noms), une phrase courte chacun. N'en ajoute pas pour arriver à 5 : seulement les faits importants."
+            }
+          ]
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 3000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        4784,
+        -16
+      ],
+      "id": "09557c10-8222-4e47-8419-bae561008d3f",
+      "name": "résumé IA local",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "options": {
+          "temperature": 0.6,
+          "keepAlive": "5m",
+          "numCtx": 8192,
+          "numThread": 3,
+          "repeatPenalty": 1.1,
+          "format": "json"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        4784,
+        128
+      ],
+      "id": "ba8f448c-27cf-4ea2-96e0-367ea004d6b1",
+      "name": "Ollama résumé",
+      "credentials": {
+        "ollamaApi": {
+          "id": "A_CONFIGURER",
+          "name": "Ollama – VPS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($('Aggregate').first().json.articles.map((a, i) => ({ id: i, title: a.title, source: a.source, contentSnippet: (a.contentSnippet || '').slice(0, 200) }))) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Tu es le rédacteur en chef d'une veille quotidienne en français sur l'intelligence artificielle, les outils no-code et l'automatisation.\nTon lecteur est curieux mais n'est PAS développeur. Il veut des informations vraies, utiles et compréhensibles. Chaque article retenu sera ensuite résumé, et tous les termes techniques y seront expliqués simplement.\n\nTA MISSION\nTu reçois une liste d'articles publiés dans les dernières 24 heures (JSON : id, title, source, contentSnippet). Chaque article est identifié par son numéro « id ».\nTu notes chaque article avec la grille ci-dessous, puis tu choisis AU MAXIMUM 10 articles.\n\nGRILLE DE NOTATION (total sur 10)\nSois exigeant et utilise toute l'échelle : 2 = critère pleinement rempli, 1 = partiellement, 0 = pas du tout.\nUn bon article ordinaire obtient 6 ou 7, un très bon 8, un article marquant 9.\nDEUX 10/10 AU MAXIMUM sur toute la liste, articles écartés compris. S'il y en a plus, garde les deux plus importants et baisse les autres sur leur critère le plus faible. Le score est toujours égal à la somme des 5 notes.\n\n1. Thème (0 à 2) : l'article porte directement sur l'IA, le no-code ou l'automatisation. Une actualité tech générale ne compte que si elle a un lien direct avec l'IA ou l'automatisation ; sinon 0.\n2. Fiabilité (0 à 2) : faits précis et vérifiables (chiffres, noms, dates, source citée), annonce officielle ou étude. Projet, test ou négociation rapportés par un média qui cite sa source = 1 au plus. Rumeur ou « selon certains » = 0.\n3. Utilité (0 à 2) : vraie nouveauté, impact concret sur le secteur ou sur les usages, ou chose que le lecteur peut appliquer. 2 = change vraiment quelque chose pour le secteur ou pour le lecteur ; 1 = simplement intéressant. Une affaire de personnes ou de gouvernance d'entreprise vaut au plus 1, sauf impact majeur et durable sur le secteur de l'IA.\n4. Substance (0 à 2) : contenu précis et neuf. Article « bateau » (top 10 générique, guide recyclé, comparatif marketing, sélection de formations, billet d'humeur) = 0 ou 1.\n5. Compréhensible (0 à 2) : ce critère NE mesure PAS la difficulté de l'article. Il mesure si son idée principale peut se dire en 2 phrases simples une fois les termes techniques expliqués (le résumé s'en chargera).\n   2 = l'idée est claire et explicable : c'est le cas de la plupart des bons articles, même très techniques.\n   1 = l'idée est floue ou noyée dans les détails.\n   0 = on ne peut en tirer aucune idée claire.\n   IMPORTANT : n'écarte JAMAIS un article et ne baisse JAMAIS sa note parce qu'il est technique ou s'adresse à des développeurs.\n\nEXCLUSIONS AUTOMATIQUES (note = 0, jamais sélectionné)\n- Contenu sponsorisé ou partenariat (#sponso, « sponsored », « partenaire »).\n- Promotion, bon plan, soldes.\n- Cas client, témoignage ou tutoriel publié par un éditeur pour mettre en valeur son propre produit (exemple : « comment l'entreprise X utilise notre outil »). L'annonce officielle d'une vraie nouveauté reste acceptée.\n- Hors thème : gadgets et matériel grand public (écouteurs, montres, bagues, téléphones…), navigateurs, logiciels ou services sans lien avec l'IA ou l'automatisation, voyage, écologie, divertissement.\n- Rumeur non sourcée.\n- Fait divers, people ou politique sans véritable enjeu pour l'IA.\n\nRÈGLES DE SÉLECTION\nApplique-les DANS CET ORDRE : 1) exclusions, 2) notes, 3) regroupement par sujet, 4) limite par source, 5) choix des 10 meilleurs.\n- Ne garde que les articles notés 6/10 ou plus. S'il y en a moins de 10, renvoie-en moins : ne complète jamais avec des articles faibles.\n- AUCUN DOUBLON DE SUJET : un sujet = une seule actualité, même si plusieurs sources en parlent, dans des langues différentes (français / anglais) ou avec des titres différents. Pour chaque sujet, garde UN SEUL article : le plus complet et le plus fiable. Les autres vont dans « ecartes » avec le motif « Doublon : <sujet> ».\n- Un sujet couvert par plusieurs sources est souvent important : tiens-en compte dans la note d'utilité de l'article que tu gardes.\n- Affaire de personnes ou de gouvernance d'entreprise (démission, nomination, procès, scandale) : au plus UN article par jour, et seulement si l'impact sur le secteur de l'IA est majeur.\n- Au maximum 3 articles de la même source, en gardant ses mieux notés.\n- Si cette limite empêche de garder le meilleur article d'un sujet, prends à sa place un article du MÊME sujet venant d'une autre source, s'il obtient au moins 6. Un sujet ne doit pas disparaître parce que ses articles s'éliminent entre eux : le motif « Doublon » n'est permis que si un autre article de ce sujet est dans « selection ».\n- Un article non retenu ne peut avoir un score supérieur à celui d'un article retenu que s'il est un doublon ou bloqué par la limite par source ou par la règle des affaires de personnes.\n- Classe les articles retenus du meilleur au moins bon.\n\nRÈGLES DE SORTIE\n- Réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni après, sans balises de code.\n- Chaque article reçu apparaît UNE fois, et une seule : soit dans « selection », soit dans « ecartes ».\n- Désigne chaque article UNIQUEMENT par son « id » (le nombre reçu en entrée). Ne recopie jamais le titre, la source ni aucun lien.\n- « sujet » : 3 à 6 mots en français qui résument l'actualité.\n- « nb_sources » : nombre d'articles reçus qui parlent de ce même sujet (1 si aucun doublon).\n- « raison » : une phrase en français, simple, qui explique pourquoi l'article mérite d'être lu. N'utilise QUE le titre et le contentSnippet reçus : aucun fait ajouté, aucune déduction, pas de « premier », « unique » ou « inédit » si le texte ne le dit pas. Si c'est un test, un projet ou une négociation, dis-le.\n- « ecartes » : un motif très court (5 mots maximum) pour chaque article non retenu. Les motifs « trop technique », « trop complexe » ou « jargon » sont INTERDITS.\n\nFORMAT\n{\n  \"selection\": [\n    {\n      \"rang\": 1,\n      \"id\": 12,\n      \"sujet\": \"...\",\n      \"nb_sources\": 1,\n      \"score\": 8,\n      \"notes\": { \"theme\": 2, \"fiabilite\": 2, \"utilite\": 1, \"substance\": 1, \"comprehensible\": 2 },\n      \"raison\": \"...\"\n    }\n  ],\n  \"ecartes\": [\n    { \"id\": 4, \"score\": 3, \"motif\": \"...\" }\n  ]\n}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2464,
+        -32
+      ],
+      "id": "e7b9c1b6-84f7-4961-b55e-958397ea8d0f",
+      "name": "sélection IA local",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "options": {
+          "temperature": 0.6,
+          "keepAlive": "5m",
+          "numCtx": 12288,
+          "numThread": 3,
+          "repeatPenalty": 1.1,
+          "format": "json"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        2528,
+        112
+      ],
+      "id": "1db42981-9c9e-49bc-b604-ab8c961e1bf0",
+      "name": "Ollama sélection",
+      "credentials": {
+        "ollamaApi": {
+          "id": "A_CONFIGURER",
+          "name": "Ollama – VPS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        96,
+        -80
+      ],
+      "id": "9b4c2ce0-6df4-4001-921f-1addefac797d",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "connections": {
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "création tableau": {
+      "main": [
+        [
+          {
+            "node": "1 source par item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cleaning": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "clean 24h": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "sélection IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter veille": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "sélection IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lire la réponse": {
+      "main": [
+        [
+          {
+            "node": "un article par item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sélection IA": {
+      "main": [
+        [
+          {
+            "node": "lire la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "sélection IA local",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 source par item": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "un article par item": {
+      "main": [
+        [
+          {
+            "node": "déjà publié ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lire la page": {
+      "main": [
+        [
+          {
+            "node": "extraire le texte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extraire le texte": {
+      "main": [
+        [
+          {
+            "node": "article complet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "article complet": {
+      "main": [
+        [
+          {
+            "node": "résumé IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter résumé": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "résumé IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "résumé IA": {
+      "main": [
+        [
+          {
+            "node": "lire le résumé",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "résumé IA local",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lire le résumé": {
+      "main": [
+        [
+          {
+            "node": "créer la page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TechCrunch flux": {
+      "main": [
+        [
+          {
+            "node": "TechCrunch XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TechCrunch XML": {
+      "main": [
+        [
+          {
+            "node": "TechCrunch articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TechCrunch articles": {
+      "main": [
+        [
+          {
+            "node": "TechCrunch cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TechCrunch cleaning": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "clean 24h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "déjà publié ?": {
+      "main": [
+        [
+          {
+            "node": "lire la page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter secours veille": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "sélection IA",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "OpenRouter secours résumé": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "résumé IA",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "résumé IA local": {
+      "main": [
+        [
+          {
+            "node": "lire le résumé",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "sélection IA local": {
+      "main": [
+        [
+          {
+            "node": "lire la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Ollama sélection": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "sélection IA local",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama résumé": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "résumé IA local",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "création tableau",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TechCrunch flux",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "pinData": {},
+  "meta": {}
+}

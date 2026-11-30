@@ -1,0 +1,7 @@
+# Ne jamais versionner de sauvegardes ni de secrets
+*.tar.gz
+*.sqlite
+.env
+.env.*
+backups/
+.DS_Store
