@@ -97,6 +97,7 @@ Le secours local, lui, rédige un résumé en **environ 2 minutes** (lecture ≈
 | [`prompts/resume.md`](prompts/resume.md) | Le prompt de résumé (règles anti-invention) |
 | [`infra/docker-compose.yml`](infra/docker-compose.yml) | n8n + Ollama, avec leurs limites |
 | [`docs/INSTALLATION.md`](docs/INSTALLATION.md) | Le guide pour le reproduire chez vous |
+| [`assistant.md`](assistant.md) | **Bloqué ?** Donnez ce fichier à votre assistant IA (Claude, ChatGPT…) : il contient tout le détail technique et les solutions aux problèmes connus |
 
 ## Limites et prochaines étapes
 
